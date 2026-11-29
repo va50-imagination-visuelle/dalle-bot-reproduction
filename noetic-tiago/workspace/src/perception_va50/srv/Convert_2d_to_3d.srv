@@ -1,0 +1,5 @@
+int32 u
+int32 v
+float32 angle_deg
+---
+geometry_msgs/PoseStamped point_3d

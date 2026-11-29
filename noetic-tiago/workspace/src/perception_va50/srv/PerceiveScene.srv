@@ -1,0 +1,4 @@
+string image_path
+---
+bool success
+perception_va50/DetectedObject[] objects

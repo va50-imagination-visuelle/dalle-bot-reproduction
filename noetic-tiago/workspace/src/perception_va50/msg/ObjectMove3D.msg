@@ -1,0 +1,3 @@
+string label
+geometry_msgs/PoseStamped initial_pose
+geometry_msgs/PoseStamped target_pose

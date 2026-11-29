@@ -1,0 +1,27 @@
+<launch>
+
+    <!-- Serveur de perception YOLOE -->
+    <node pkg="perception_va50"
+          type="perception_node.py"
+          name="perception_node"
+          output="screen"/>
+
+    <!-- Serveur de conversion 2D -> 3D -->
+    <node pkg="perception_va50"
+          type="convert_2d_to_3d.py"
+          name="convert_2d_to_3d"
+          output="screen"/>
+
+    <!-- Liaison entre perception et robotique -->
+    <node pkg="perception_va50"
+          type="perception_to_robot.py"
+          name="perception_to_robot"
+          output="screen"/>
+
+    <!-- Association des poses 2D -->
+    <node pkg="perception_va50"
+          type="compare_poses.py"
+          name="compare_poses"
+          output="screen"/>
+
+</launch>
