@@ -250,3 +250,7 @@ noetic-tiago/gazebo/models/cache/
 noetic-tiago/.env
 noetic-tiago/**/*.pem
 noetic-tiago/**/*.key
+
+# Fichiers temporaires des éditeurs
+*.swp
+*.swo

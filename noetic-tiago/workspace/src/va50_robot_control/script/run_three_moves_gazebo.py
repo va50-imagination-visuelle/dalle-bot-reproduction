@@ -239,7 +239,7 @@ def main():
                 knife_args.append('--reverse-grasp')
             if args.knife_table_slide or args.knife_strategy == 'slide':
                 knife_args.append('--table-slide')
-            run('pick_place_knife.py', knife_args)
+            run('pick_place_perception.py', ['--object', 'knife'] + knife_args)
         if args.execute:
             final = verify_scene()
             expected = ('fork', 'plate', 'knife')[('fork', 'plate', 'knife').index(args.start_at):]

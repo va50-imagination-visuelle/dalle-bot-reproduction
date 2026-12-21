@@ -1,4 +1,10 @@
-# Orientation de la fourchette
+# Perception VA50
+
+La perception est lancée par `roslaunch bringup_va50 va50.launch` dans Gazebo.
+Les dépendances Python du modèle sont déclarées dans `requirements.txt`.
+Voir le [guide principal](../../../README.md) pour les commandes de démarrage.
+
+## Orientation de la fourchette
 
 Pour la fourchette rouge de la scène VA50, `perception_node.py` identifie les
 pixels rouges à l'intérieur du masque YOLOE et utilise leur position pour

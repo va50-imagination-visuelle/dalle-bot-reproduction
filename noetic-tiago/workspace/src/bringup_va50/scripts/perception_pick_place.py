@@ -9,6 +9,7 @@
    chaque poussee.
 4. Lance run_three_moves_gazebo.py sur ce topic.
 """
+import copy
 import math
 import os
 import subprocess
@@ -113,7 +114,7 @@ def main():
                 target = PoseStamped()
                 target.header.frame_id = FRAME
                 target.header.stamp = stamp
-                target.pose = by_label[label][0].target_pose.pose
+                target.pose = copy.deepcopy(by_label[label][0].target_pose.pose)
                 # Table plane: the target stays at the measured resting height of the object.
                 target.pose.position.z = initial.pose.position.z
                 moves.append(ObjectMove3D(label=label, initial_pose=initial, target_pose=target))

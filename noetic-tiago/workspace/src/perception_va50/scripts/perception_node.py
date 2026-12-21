@@ -6,10 +6,12 @@ import rospy
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
 import os
+import sys
 import rospkg
 from ultralytics import YOLOE
 import cv2
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fork_direction import handle_to_tines_angle
 
 

@@ -4,6 +4,24 @@ Reproduction du pipeline décrit dans l'article *DALL-E-Bot: Introducing
 Web-Scale Diffusion Models to Robotics*, avec ROS Noetic, le robot TIAGo,
 Gazebo et RViz.
 
+## Pipeline actuel
+
+Le pipeline VA50 fonctionne avec les quatre packages ROS du workspace
+`noetic-tiago/workspace/src/`.
+
+| Package | Rôle |
+| --- | --- |
+| `robot_init_va50` | Positionner la caméra et publier le signal de disponibilité |
+| `perception_va50` | Détecter les objets, associer les poses 2D et les convertir en poses 3D |
+| `bringup_va50` | Relier la perception à la séquence de manipulation dans Gazebo |
+| `va50_robot_control` | Planifier, déplacer et vérifier la fourchette, l’assiette et le couteau |
+
+Le modèle YOLOE et l’image cible sont fournis dans le package de perception.
+La génération de l’image cible reste une étape manuelle.
+
+Consulter le [guide de démarrage du pipeline](noetic-tiago/README.md) et
+l’[historique du développement robotique](docs/robotique/historique_developpement_robotique.md).
+
 ## Organisation du projet
 
 L'environnement de développement principal se trouve dans `noetic-tiago/` :
@@ -125,7 +143,7 @@ Toujours dans le conteneur :
 
 ```bash
 cd /home/pal/ros_ws
-./start_tiago_simulation.sh
+./start_tiago_simulation.sh --fixed-base
 ```
 
 Le script :
@@ -134,6 +152,11 @@ Le script :
 2. démarre les contrôleurs ROS ;
 3. ouvre RViz avec la configuration du projet ;
 4. positionne le torse et le bras du robot devant la table.
+
+La séquence complète avec perception se lance ensuite dans un deuxième terminal
+ROS via `roslaunch bringup_va50 va50.launch execute:=true`. Le guide de
+démarrage indique les dépendances Python de la perception et le mode de
+reproduction avec les cibles enregistrées.
 
 Utiliser `Ctrl+C` dans le terminal de lancement pour arrêter proprement la
 simulation.

@@ -21,8 +21,12 @@ from trajectory_msgs.msg import JointTrajectory
 
 sys.path.insert(0, rospkg.RosPack().get_path('va50_robot_control') + '/script')
 import pick_place_perception as perception
-import plan_fork_pregrasp as tools
-from plan_plate_rim_grasp import FINGER_TIP_REACH, GRIPPER_LINK, PLATE_ID, PLATE_SIZE
+import motion_utils as tools
+# Geometry shared by the plate and knife pushers (metres).
+FINGER_TIP_REACH = 0.220
+GRIPPER_LINK = 'gripper_link'
+PLATE_ID = perception.OBJECT_IDS['plate']
+PLATE_SIZE = perception.SCENE_SIZES['plate']
 
 PUSH_DISTANCE = 0.020
 GOAL_TOLERANCE = 0.010

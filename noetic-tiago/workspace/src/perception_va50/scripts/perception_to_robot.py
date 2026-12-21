@@ -29,14 +29,14 @@ class PerceptionToRobot:
             "/perception_va50/poses_3d", ObjectMove3DArray, queue_size=10, latch=True
         )
 
+        self.tf_buffer = tf2_ros.Buffer()
+
+        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
+
         # Subscriber des poses 2D
         self.subscriber = rospy.Subscriber(
             "/perception_va50/poses_2d", ObjectMove2DArray, self.callback
         )
-
-        self.tf_buffer = tf2_ros.Buffer()
-
-        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
 
     def callback(self, msg):
 

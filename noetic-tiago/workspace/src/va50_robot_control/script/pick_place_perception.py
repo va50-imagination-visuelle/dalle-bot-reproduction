@@ -28,7 +28,7 @@ from trajectory_msgs.msg import JointTrajectory
 
 # Also work from the Catkin-generated executable in devel/lib.
 sys.path.insert(0, rospkg.RosPack().get_path('va50_robot_control') + '/script')
-import plan_fork_pregrasp as fork
+import motion_utils as fork
 
 GRASP_MAX_SLIP = 0.005  # metres; provisional simulation thresholds
 GRASP_MAX_ROTATION = math.radians(10.0)

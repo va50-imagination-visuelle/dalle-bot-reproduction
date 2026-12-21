@@ -79,7 +79,7 @@ La première validation du lanceur en une commande a réussi pour la fourchette 
 
 ## Résultats de l'essai complet réussi
 
-Lors de l'essai de référence du 21 décembre 2026, la simulation Gazebo a été redémarrée et les objets sont partis de leurs poses initiales enregistrées. La commande unique a déplacé les trois objets et le contrôle final a vérifié deux fois la scène.
+Lors de l'essai de référence du 20 décembre 2026, la simulation Gazebo a été redémarrée et les objets sont partis des poses initiales du monde Gazebo. La commande unique a déplacé les trois objets et le contrôle final a vérifié deux fois la scène.
 
 | Objet | Déplacement net | Erreur sur cible acceptée |
 |---|---:|---:|
@@ -113,7 +113,7 @@ Ces valeurs caractérisent une exécution réussie de la simulation et les tolé
 - `rearrange_knife_gazebo.py` organise son contournement de l'assiette et sa pose finale.
 - `run_three_moves_gazebo.py` lance la séquence, ses reprises et les vérifications finales.
 - `publish_simulated_scene_poses.py` publie les cibles enregistrées et les poses initiales observées dans Gazebo.
-- `plan_fork_pregrasp.py` et `plan_plate_rim_grasp.py` contiennent les utilitaires de pose, de pince et de géométrie.
+- `motion_utils.py` regroupe les utilitaires de pose, de pince et de géométrie conservés des anciens essais.
 
 ## État actuel et suite logique
 

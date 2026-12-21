@@ -1,0 +1,9 @@
+# Version enregistrée dans le checkpoint yoloe-26l-seg.pt.
+ultralytics==8.4.24
+# ROS Noetic utilise Python 3.8 et cv_bridge avec NumPy 1.x.
+numpy>=1.23,<2
+opencv-python>=4.6,<4.12
+# Roues CPU pour le conteneur de simulation, sans dépendance CUDA.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.4.1+cpu
+torchvision==0.19.1+cpu
