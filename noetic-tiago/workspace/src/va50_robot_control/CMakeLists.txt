@@ -172,6 +172,14 @@ include_directories(
 catkin_install_python(PROGRAMS
   script/move_to_pose.py
   script/plan_fork_pregrasp.py
+  script/pick_place_perception.py
+  script/pick_place_knife.py
+  script/plan_plate_rim_grasp.py
+  script/push_plate_gazebo.py
+  script/push_knife_gazebo.py
+  script/rearrange_knife_gazebo.py
+  script/publish_simulated_scene_poses.py
+  script/run_three_moves_gazebo.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

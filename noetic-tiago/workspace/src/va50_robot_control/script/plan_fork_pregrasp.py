@@ -142,14 +142,16 @@ def pose_error(actual, target):
     return position, 2.0 * math.acos(dot)
 
 
-def validate_ik(target, avoid_collisions):
+def validate_ik(target, avoid_collisions, robot_state=None, timeout=3.0):
     rospy.wait_for_service("/compute_ik", timeout=10.0)
     request = GetPositionIKRequest()
     request.ik_request.group_name = PLANNING_GROUP
     request.ik_request.ik_link_name = EEF_LINK
     request.ik_request.pose_stamped = target
     request.ik_request.avoid_collisions = avoid_collisions
-    request.ik_request.timeout = rospy.Duration(3.0)
+    request.ik_request.timeout = rospy.Duration(timeout)
+    if robot_state is not None:
+        request.ik_request.robot_state = robot_state
     response = rospy.ServiceProxy("/compute_ik", GetPositionIK)(request)
     return response.error_code.val
 
@@ -392,13 +394,13 @@ def place_fork(group, scene, gripper, get_model_state, target, lifted_fork):
     rospy.loginfo("Fork pick and place succeeded.")
 
 
-def add_collision_objects(scene, table_pose, fork_pose):
+def add_collision_objects(scene, table_pose, fork_pose, object_id=FORK_OBJECT_ID,
+                          object_size=FORK_SIZE):
     # Remove only this script's own IDs so rerunning it refreshes live poses.
-    scene.remove_attached_object(EEF_LINK, name=FORK_OBJECT_ID)
+    scene.remove_attached_object(EEF_LINK, name=object_id)
     rospy.sleep(0.2)
-    for object_id in ((TABLE_OBJECT_ID, FORK_OBJECT_ID) +
-                      TABLE_LEG_OBJECT_IDS + LEGACY_OBJECT_IDS):
-        scene.remove_world_object(object_id)
+    for old_id in ((TABLE_OBJECT_ID, object_id) + TABLE_LEG_OBJECT_IDS + LEGACY_OBJECT_IDS):
+        scene.remove_world_object(old_id)
 
     table = PoseStamped()
     table.header.frame_id = PLANNING_FRAME
@@ -411,8 +413,8 @@ def add_collision_objects(scene, table_pose, fork_pose):
     table_q = (table_pose.orientation.x, table_pose.orientation.y,
                table_pose.orientation.z, table_pose.orientation.w)
     table_rotation = quaternion_matrix(table_q)[:3, :3]
-    for object_id, (local_x, local_y) in zip(TABLE_LEG_OBJECT_IDS,
-                                             TABLE_LEG_CENTERS_XY):
+    for leg_id, (local_x, local_y) in zip(TABLE_LEG_OBJECT_IDS,
+                                          TABLE_LEG_CENTERS_XY):
         offset = table_rotation.dot((local_x, local_y, TABLE_LEG_CENTER_Z))
         leg = PoseStamped()
         leg.header.frame_id = PLANNING_FRAME
@@ -420,27 +422,28 @@ def add_collision_objects(scene, table_pose, fork_pose):
         leg.pose.position.y = table_pose.position.y + offset[1]
         leg.pose.position.z = table_pose.position.z + offset[2]
         leg.pose.orientation = table_pose.orientation
-        scene.add_box(object_id, leg, size=TABLE_LEG_SIZE)
+        scene.add_box(leg_id, leg, size=TABLE_LEG_SIZE)
 
     fork = PoseStamped()
     fork.header.frame_id = PLANNING_FRAME
     fork.pose = fork_pose
-    scene.add_box(FORK_OBJECT_ID, fork, size=FORK_SIZE)
+    scene.add_box(object_id, fork, size=object_size)
     wait_for_scene_objects(
-        scene, (TABLE_OBJECT_ID, FORK_OBJECT_ID) + TABLE_LEG_OBJECT_IDS)
+        scene, (TABLE_OBJECT_ID, object_id) + TABLE_LEG_OBJECT_IDS)
 
 
-def make_pregrasp_target(fork_pose, tool_to_grasp):
+def make_pregrasp_target(fork_pose, tool_to_grasp, object_size=FORK_SIZE,
+                         grasp_offset=HANDLE_OFFSET_LOCAL):
     fork_q = (fork_pose.orientation.x, fork_pose.orientation.y,
               fork_pose.orientation.z, fork_pose.orientation.w)
     fork_rotation = quaternion_matrix(fork_q)[:3, :3]
 
     # Locate the grasp point along the fork's local handle axis.
-    handle_offset = fork_rotation.dot(HANDLE_OFFSET_LOCAL)
+    handle_offset = fork_rotation.dot(grasp_offset)
     target_position = (
         fork_pose.position.x + handle_offset[0],
         fork_pose.position.y + handle_offset[1],
-        fork_pose.position.z + FORK_SIZE[2] / 2.0 + PREGRASP_CLEARANCE,
+        fork_pose.position.z + object_size[2] / 2.0 + PREGRASP_CLEARANCE,
     )
 
     # grasp_frame +X follows the fingers toward the object (downward for a

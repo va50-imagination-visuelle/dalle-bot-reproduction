@@ -5,11 +5,26 @@
   <!-- ========================================================= -->
   <xacro:include filename="$(find pal_gripper_description)/urdf/deg_to_rad.urdf.xacro"/>
   <xacro:include filename="$(find pal_gripper_description)/urdf/gripper.transmission.xacro"/>
-  <xacro:include filename="$(find pal_gripper_description)/urdf/gripper.gazebo.xacro"/>
   <!-- ========================================================= -->
   <!-- Constants -->
   <!-- ========================================================= -->
   <xacro:property name="gripper_eps" value="0.001"/>
+  <xacro:macro name="va50_finger_contact" params="name">
+    <gazebo reference="${name}_link">
+      <kp>1000000.0</kp>
+      <kd>1.0</kd>
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+      <maxVel>1.0</maxVel>
+      <!-- Keep contact penetration small relative to an 11.7 mm utensil. -->
+      <minDepth>0.0001</minDepth>
+      <material>Gazebo/Black</material>
+    </gazebo>
+    <gazebo reference="${name}_joint">
+      <implicitSpringDamper>1</implicitSpringDamper>
+      <provideFeedback>1</provideFeedback>
+    </gazebo>
+  </xacro:macro>
   <!-- ========================================================= -->
   <!-- PAL GRIPPER -->
   <!-- ========================================================= -->
@@ -236,7 +251,7 @@
     <!-- ======================================================= -->
     <!-- GAZEBO FINGER CONTROLLERS -->
     <!-- ======================================================= -->
-    <xacro:finger_gazebo name="${name}_left_finger"/>
-    <xacro:finger_gazebo name="${name}_right_finger"/>
+    <xacro:va50_finger_contact name="${name}_left_finger"/>
+    <xacro:va50_finger_contact name="${name}_right_finger"/>
   </xacro:macro>
 </robot>

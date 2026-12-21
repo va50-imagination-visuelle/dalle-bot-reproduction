@@ -15,14 +15,16 @@
         <transparency>0</transparency>
       </visual>
       <inertial>
-        <mass>1.0</mass>
+        <!-- Estimate from fork.dae assuming uniform steel at 7800 kg/m^3. -->
+        <pose>0 -0.02486 -0.000269 0 0 0</pose>
+        <mass>0.0432</mass>
         <inertia>
-          <ixx>0.0083</ixx>       <!-- for a box: ixx = 0.083 * mass * (y*y + z*z) -->
-          <ixy>0.0</ixy>         <!-- for a box: ixy = 0 -->
-          <ixz>0.0</ixz>         <!-- for a box: ixz = 0 -->
-          <iyy>0.0083</iyy>       <!-- for a box: iyy = 0.083 * mass * (x*x + z*z) -->
-          <iyz>0.0</iyz>         <!-- for a box: iyz = 0 -->
-          <izz>0.0083</izz>       <!-- for a box: izz = 0.083 * mass * (x*x + y*y) -->
+          <ixx>0.0001103</ixx>
+          <ixy>-0.0000000363</ixy>
+          <ixz>0</ixz>
+          <iyy>0.000000687</iyy>
+          <iyz>-0.00000103</iyz>
+          <izz>0.0001106</izz>
         </inertia>
       </inertial>
       <collision name="collision">

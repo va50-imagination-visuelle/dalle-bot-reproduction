@@ -7,6 +7,8 @@ import os
 from perception_va50.srv import PerceiveScene
 from perception_va50.msg import ObjectMove2D
 from perception_va50.msg import ObjectMove2DArray
+from std_msgs.msg import Bool
+
 
 class ComparePosesNode:
 
@@ -26,11 +28,9 @@ class ComparePosesNode:
 
         # Publisher des poses 2D
         self.publisher = rospy.Publisher(
-            "/perception_va50/poses_2d",
-            ObjectMove2DArray,
-            queue_size=10,
-            latch=True
+            "/perception_va50/poses_2d", ObjectMove2DArray, queue_size=10, latch=True
         )
+
     def compare_poses(self):
 
         # 1. Extraction des poses réelles et cibles
@@ -45,10 +45,7 @@ class ComparePosesNode:
 
                 if a.label == b.label:
 
-                    move = ObjectMove2D(
-                        initial_pose=a,
-                        target_pose=b
-                    )
+                    move = ObjectMove2D(initial_pose=a, target_pose=b)
 
                     moves.append(move)
 
@@ -63,5 +60,14 @@ class ComparePosesNode:
 if __name__ == "__main__":
 
     node = ComparePosesNode()
-    node.compare_poses()
+
+    # Attendre que le robot soit prêt
+    rospy.loginfo("En attente du robot...")
+
+    msg = rospy.wait_for_message("/robot_init_va50/ready", Bool)
+
+    if msg.data:
+        rospy.loginfo("Robot pret, lancement de la perception")
+        node.compare_poses()
+
     rospy.spin()

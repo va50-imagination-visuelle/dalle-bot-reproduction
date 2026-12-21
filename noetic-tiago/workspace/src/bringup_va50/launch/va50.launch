@@ -1,0 +1,27 @@
+<launch>
+
+    <!-- execute:=false pour seulement verifier la fourchette (planification sans mouvement) -->
+    <arg name="execute" default="true"/>
+
+    <!-- Initialisation du robot -->
+    <node pkg="robot_init_va50"
+          type="init_robot.py"
+          name="init_robot"
+          output="screen"/>
+
+    <!-- Perception -->
+    <include file="$(find perception_va50)/launch/perception.launch"/>
+
+    <!-- Pick & Place : attend /perception_va50/poses_3d puis deplace les 3 objets -->
+    <node pkg="bringup_va50"
+          type="perception_pick_place.py"
+          name="perception_pick_place"
+          output="screen"
+          required="false">
+        <param name="execute" value="$(arg execute)"/>
+        <param name="input_topic" value="/perception_va50/poses_3d"/>
+        <param name="live_topic" value="/perception_va50/poses_3d_live"/>
+        <param name="max_initial_error" value="0.03"/>
+    </node>
+
+</launch>

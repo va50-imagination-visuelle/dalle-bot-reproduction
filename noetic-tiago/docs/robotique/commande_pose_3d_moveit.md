@@ -214,6 +214,117 @@ Validation depuis une scène redémarrée, avec le décalage par défaut :
 
 ## Interface entre perception et préhension
 
+### Tableau de poses initiales et cibles
+
+Le nouveau script `pick_place_perception.py` attend un message
+`ObjectMove3DArray` sur `/perception_va50/poses_3d`. Il découvre le nom exact
+du package de messages depuis le topic : le package du publisher doit être
+compilé et sourcé dans le même environnement ROS. Le publisher temporaire et
+les définitions de messages ne sont pas fournis dans ce dépôt.
+
+```bash
+catkin_make -DCATKIN_ENABLE_TESTING=OFF -DDISABLE_PAL_FLAGS=ON
+source /opt/pal/gallium/setup.bash
+source devel/setup.bash --extend
+rosrun va50_robot_control pick_place_perception.py
+rosrun va50_robot_control pick_place_perception.py --execute
+```
+
+Chaque invocation traite un seul message, y compris un message latched ; la
+première commande valide l'entrée et planifie la pré-préhension sans déplacer
+le robot. La deuxième exécute une seule séquence. Les poses doivent être dans
+`base_footprint`, en mètres, avec quaternion valide et axes de la fourchette
+conformes à la convention ci-dessous. Les horodatages non nuls sont limités à
+60 s par défaut (`--max-age`), et zéro signifie que l'âge ne peut pas être
+vérifié. Lancer une nouvelle invocation peut rejouer un message latched.
+
+Avant l'essai, positionner manuellement le robot avec :
+
+```bash
+rosrun rqt_joint_trajectory_controller rqt_joint_trajectory_controller
+```
+
+Attendre que le robot soit correctement positionné avant d'exécuter la prise.
+
+Le nœud sélectionne la fourchette par défaut et le couteau avec
+`--object knife`. Les autres objets restent en place. Il interprète les
+positions reçues comme les centres physiques des objets. L'axe local X de
+la perception décrit leur longueur. L'observation lève l'ambiguïté à 180° pour la pose
+initiale, et la cible prend la rotation la plus courte. Utiliser
+`--directed-fork` avec des poses orientées manche vers dents pour conserver
+le sens demandé au dépôt.
+
+Pour planifier le déplacement de l'entrée `knife` du même tableau, lancer
+`rosrun va50_robot_control pick_place_perception.py --object knife`.
+Ajouter `--execute` pour lancer le mouvement. Le profil couteau utilise les
+dimensions du modèle de collision et vise initialement le centre du couteau.
+Après réinitialisation de la scène avec la posture des captures
+(`arm_1_joint = 2.08`, `arm_2_joint = 0.04`, `torso_lift_joint = 0.35`),
+le centre initial du couteau enregistré s'écartait de 13,1 mm de la mesure.
+Il passe le contrôle de position à 15 mm. L'assiette occupe encore la zone
+de recherche du dépôt, qui doit être libérée avant de tester le déplacement.
+
+Le couteau et l'assiette observés sont ajoutés comme obstacles MoveIt. Le
+scénario suppose une fourchette horizontale et une cible à la même hauteur ;
+les autres prises et l'ordonnancement de plusieurs déplacements ne sont pas
+pris en charge. Une trajectoire impossible arrête la séquence.
+
+Avant la saisie, le nœud corrige la hauteur cible avec le dessus de la table et
+la demi-épaisseur du modèle de fourchette. Il rejette une hauteur demandée à
+plus de 3 cm de cette valeur. Il essaie la position demandée puis des décalages
+de 1, 2 et 3 cm, rejette les emprises proches des bords ou des obstacles
+(marge de 1 cm) et vérifie la cinématique inverse de la pose de pince pour le
+relâchement. Le décalage retenu est affiché. Cette vérification ne garantit pas
+une trajectoire : après la saisie, le transfert et la descente restent vérifiés
+avec collisions, et le script s'arrête si l'une est incomplète.
+
+Après fermeture, le script mesure la pose de la fourchette par rapport à
+`arm_tool_link`. Après le levage, il contrôle cette pose pendant trois secondes,
+puis effectue une translation de test de 1 cm à vitesse réduite et la compare
+à nouveau. Un glissement supérieur à 5 mm ou une rotation supérieure à 10°
+interrompt le cycle en laissant la pince fermée. L'observation vient de
+Gazebo pendant les essais ou d'un suivi TF avec `--tracked-scene`.
+
+La fermeture vise un dégagement nominal de 3 mm entre le plateau et le bout
+des doigts de la pince modélisée. Le décalage `--extra-descent-mm` permet de
+réduire ce dégagement de 0 à 2 mm dans Gazebo. MoveIt vérifie la descente
+avec les obstacles avant de l'exécuter.
+
+Le réglage validé dans la scène de référence vise 29 mm vers le manche
+depuis le centre, commande 1,5 mm de fermeture par doigt au-delà du contact
+nominal et transporte la fourchette à 15 mm au-dessus de la table. Le journal
+affiche le décalage latéral estimé et les positions mesurées des doigts.
+Le sens positif de `--grasp-along-mm` pointe vers les dents.
+
+Deux cycles Gazebo complets avec les poses de perception enregistrées ont
+donné des erreurs de dépôt de 6,9 et 9,0 mm par rapport à la cible corrigée.
+MoveIt a décalé la cible de 14 mm sur chacun des axes horizontaux pour
+laisser de la place aux autres objets.
+
+Si MoveIt refuse le trajet direct, le nœud essaie une translation suivie
+d'une rotation, puis l'ordre inverse. Il exécute seulement une trajectoire
+complète et vérifiée avec la fourchette dans la scène de collision.
+
+Le modèle de simulation de la fourchette utilise une masse estimée de 43 g.
+Le centre de masse et l'inertie sont calculés à partir du volume du maillage,
+en supposant une densité uniforme de 7 800 kg/m³. Peser le couvert et mesurer
+son point d'équilibre avant d'utiliser cette estimation pour un autre modèle.
+
+Le premier levage de 15 mm vérifie que la fourchette suit la pince avant
+la montée à la hauteur demandée par `--lift-mm`. Le réglage
+`--finger-overtravel-mm` précise de combien chaque doigt dépasse le point de
+contact nominal. Le transport et le dépôt restent soumis aux contrôles
+de collision MoveIt.
+
+Le mode `--tracked-scene` lit les repères TF `va50_tracked/table_dining`,
+`va50_tracked/fork`, `va50_tracked/knife` et `va50_tracked/plate`.
+Un système de mesure externe doit publier ces repères dans les mêmes
+conventions que les modèles de collision. Le repère de table peut être
+statique. Les objets doivent être mesurés en continu, y compris pendant le
+levage et le dépôt, et les données de plus de 250 ms interrompent l'essai.
+Le mode TF est disponible pour intégrer un tel système et reste à valider
+sur le TIAGo réel.
+
 Le planificateur accepte deux sources pour la pose de la fourche :
 
 ```bash

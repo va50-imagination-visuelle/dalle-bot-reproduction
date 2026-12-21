@@ -15,14 +15,15 @@
         <transparency>0</transparency>
       </visual>
       <inertial>
-        <mass>1.0</mass>
+        <!-- Provisional 60 g knife used for the manipulation experiment. -->
+        <mass>0.06</mass>
         <inertia>
-          <ixx>0.0083</ixx>       <!-- for a box: ixx = 0.083 * mass * (y*y + z*z) -->
+          <ixx>0.0002166218645</ixx> <!-- Box inertia, m * (y*y + z*z) / 12 -->
           <ixy>0.0</ixy>         <!-- for a box: ixy = 0 -->
           <ixz>0.0</ixz>         <!-- for a box: ixz = 0 -->
-          <iyy>0.0083</iyy>       <!-- for a box: iyy = 0.083 * mass * (x*x + z*z) -->
+          <iyy>0.0000033031145</iyy>
           <iyz>0.0</iyz>         <!-- for a box: iyz = 0 -->
-          <izz>0.0083</izz>       <!-- for a box: izz = 0.083 * mass * (x*x + y*y) -->
+          <izz>0.00021932125</izz>
         </inertia>
       </inertial>
       <collision name="collision">
