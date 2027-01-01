@@ -1,0 +1,341 @@
+\section{Materials and Methods}
+\label{sec:methods}
+
+\subsection{Experimental setup}
+\label{sec:setup}
+
+The platform is TIAGo, a mobile manipulator with a vertically adjustable
+torso, articulated arm and parallel gripper \citep{pages2016tiago}.
+The simulated scene is implemented in Gazebo \citep{koenig2004gazebo} and
+controlled with ROS Noetic \citep{quigley2009ros} and MoveIt
+\citep{coleman2014moveit}. A configuration of the arm and torso places an
+RGB-D sensor at a viewpoint suitable for observing the table. The
+manipulation planner uses the arm and torso planning group and the
+\texttt{arm\_tool\_link} end-effector frame. The robot base is held fixed
+during the manipulation sequence. All object positions and metric motion
+constraints are evaluated in the robot's \texttt{base\_footprint} frame.
+
+The scene contains a rectangular table, one fork, one knife and one
+plate. The nominal dimensions of the collision proxies used by the
+manipulation scripts are listed in Table~\ref{tab:geometry}. The elongated
+utensils are represented by oriented boxes whose long dimension aligns
+with their model's local $y$ axis. A square proxy enclosing the plate
+provides a conservative collision footprint. The support height is
+computed from the table model pose and the table-top geometry.
+
+\begin{table}[tbp]
+\centering
+\caption{Nominal geometric dimensions used by the collision checks.
+The plate is represented by its enclosing square.}
+\label{tab:geometry}
+\begin{tabular}{lrrr}
+\toprule
+Object & Width (mm) & Length (mm) & Height (mm) \\
+\midrule
+Table top & 942 & 471 & 20 \\
+Fork & 19.7 & 190 & 11.7 \\
+Knife & 24.5 & 208 & 7.77 \\
+Plate & 189 & 189 & 18.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\draftnote{Question for the team. Confirm the RGB-D sensor model,
+camera intrinsics, depth encoding and calibrated camera-to-robot transform
+for the physical platform. Provide a photograph or a labelled simulation
+view showing the camera posture, table and gripper.}
+
+\subsection{System architecture}
+\label{sec:architecture}
+
+The software is organized into ROS packages for initialization, perception,
+bring-up and robot control. The initialization node sets the observation
+posture and publishes a readiness signal. The perception node produces
+object poses from the observed RGB-D image and the target RGB image. Its
+output is a latched message on
+\texttt{/perception\_va50/poses\_3d}, containing an array of object labels
+and associated initial and target poses (\texttt{PoseStamped}).
+Positions are expressed in metres and orientations as unit quaternions.
+
+Figure~\ref{fig:pipeline} summarizes the architecture and the experimental
+input modes. In the perception-connected simulation mode, a bridge checks
+the agreement between the perceived initial positions and the simulator's
+object states, using a planar discrepancy threshold of 30~mm. It uses
+the measured simulation state to initialize execution. A recorded-pose
+publisher provides an alternative input for repeatable manipulation
+development. This publisher supplies fixed target poses and reads the
+current initial poses in Gazebo. Both modes use the same object-move
+interface. The perception bridge adapts the target height to the measured resting
+height of the object. The manipulation planner also accounts for the
+calibrated tabletop support height. Throughout execution, Gazebo
+provides object states for collision geometry, feedback and final
+verification.
+
+\begin{figure}[tbp]
+\centering
+\resizebox{\linewidth}{!}{\input{figures/pipeline}}
+\caption{Image-to-action architecture and simulation evaluation paths.
+Orange blocks and arrows identify simulator-specific inputs and state
+feedback. The recorded-pose input was used in the complete manipulation
+trial reported in Section~\ref{sec:results}.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Visual imagination and target image generation}
+\label{sec:imagination}
+
+The desired scene is represented by a generated RGB image. In the
+current prototype, the initial image was submitted manually to ChatGPT
+to obtain a rearranged scene (Figure~\ref{fig:intro-arrangement}).
+The intended transformation preserves the camera viewpoint, table
+boundaries, object identities and approximate apparent dimensions.
+Keeping the viewpoint and support plane consistent makes it possible to
+interpret an object position in the generated image using the camera
+calibration of the observation. The generated RGB image is consumed
+directly by the perception pipeline.
+
+A change in the apparent length or width of an object affects the
+accuracy of the image-based estimates. Metric collision geometry is
+therefore taken from the physical object dimensions used in the
+simulator. The feasibility checks use these fixed dimensions when
+evaluating the proposed arrangement. The automated candidate generation,
+mask-based editing and ICP registration of DALL-E-Bot
+\citep{kapelyukh2022dallebot} remain possible extensions to this workflow.
+
+\draftnote{Question for the team. Which ChatGPT image model, prompt and
+generation date were used? Was an explicit editing mask supplied, and
+were several candidates generated before selecting the target image?
+Please retain the original prompt and any rejected candidates.}
+
+\subsection{Object detection, correspondence and 2D pose estimation}
+\label{sec:perception}
+
+Object masks are extracted from both RGB images using the YOLOE
+open-vocabulary segmentation family \citep{wang2025yoloe}. The software
+uses the Ultralytics \texttt{yoloe-26l-seg.pt} checkpoint
+\citep{ultralyticsyoloe}, with PyTorch \citep{paszke2019pytorch} as the
+underlying learning framework. Numerical processing uses NumPy
+\citep{harris2020numpy} and image operations use OpenCV
+\citep{bradski2000opencv}. The prompts specify the three object classes
+(fork, knife and plate). Each class is expected to appear once in the
+scene, permitting correspondence by its class label.
+
+For bounding-box coordinates $(u_{\min},v_{\min},u_{\max},v_{\max})$,
+the image-space position is the box centre
+\begin{equation}
+  (u,v)=\left(\frac{u_{\min}+u_{\max}}{2},
+               \frac{v_{\min}+v_{\max}}{2}\right).
+  \label{eq:bbox}
+\end{equation}
+For each elongated utensil, a line is fitted to the mask polygon
+coordinates using OpenCV's least-squares line fitting. Let $(d_u,d_v)$ be its
+direction vector. Its planar angle is
+\begin{equation}
+  \theta=\operatorname{atan2}(d_v,d_u)\pmod{\pi}.
+  \label{eq:axis}
+\end{equation}
+The undirected axis is normalized to an interval of length $\pi$.
+A directed fork-axis heuristic additionally uses the red-coloured pixels
+within the object mask to identify an end of the utensil. The projected
+position of their centroid along the fitted line resolves the sign when
+there is sufficient directional information. Fork detections with an ambiguous direction are
+omitted when directed estimation is enabled. The plate is treated as rotationally
+symmetric in the perception stage. Its in-plane orientation is assigned
+a conventional value.
+
+Class association and line fitting are specific to the three-object
+configuration. This approach assumes that each class can be distinguished
+reliably and that apparent shape and viewpoint are sufficiently similar
+in the two images. The centre of a bounding box is an image-space
+geometric estimate. Its relationship to the physical centre of mass or
+a stable grasp point depends on object geometry.
+
+\draftnote{Question for the team. Confirm the checkpoint used for the
+reported perception output, the detection thresholds and whether the
+red-region direction cue is also available on the physical utensils.
+Provide segmentation overlays and object-wise initial and predicted
+target poses from the final perception implementation.}
+
+\subsection{Conversion from image coordinates to robot poses}
+\label{sec:conversion}
+
+Let $K$ denote the intrinsic camera matrix, with focal lengths $f_x,f_y$
+and principal point $(c_x,c_y)$, and let $z_c$ be the registered depth at
+the selected pixel. For a calibrated pinhole camera
+\citep{zhang2000calibration}, the back-projected point is
+\begin{equation}
+  \mathbf p_c=z_c K^{-1}
+  \begin{bmatrix} u\\v\\1\end{bmatrix}=
+  \begin{bmatrix}
+     (u-c_x)z_c/f_x\\(v-c_y)z_c/f_y\\z_c
+  \end{bmatrix}.
+  \label{eq:backproj}
+\end{equation}
+The depth array belongs to the observed scene. The pipeline retrieves
+depth at the corresponding centre pixel for both the observed and the
+generated target image. This assumes that the observed depth at the
+target pixel represents the relevant support height and viewpoint.
+Occluding objects, perspective changes or invalid depth samples can
+violate this assumption. For an accurately calibrated planar table, a
+ray-plane intersection using the measured table plane would provide an
+alternative target-depth estimate.
+
+The orientation in the camera optical frame is formed by a rotation
+about its optical $z$ axis, represented by
+$q_c=(0,0,\sin(\theta/2),\cos(\theta/2))$ in ROS quaternion order.
+The ROS transform library \citep{foote2013tf} supplies the rigid
+transform $(R_{bc},\mathbf t_{bc})$ from the camera frame to the base
+frame. The resulting position and orientation are
+\begin{equation}
+  \mathbf p_b=R_{bc}\mathbf p_c+\mathbf t_{bc},
+  \qquad q_b=q_{bc}\otimes q_c .
+  \label{eq:tf}
+\end{equation}
+The desired object axis is converted to the orientation convention
+used by the simulation models during manipulation. For symmetric
+axes, the sequence selects the equivalent direction closest to the
+measured object orientation. The directed fork heuristic can inform
+perception, while the evaluated sequence uses the undirected convention.
+
+\subsection{Collision-aware manipulation and recovery}
+\label{sec:manipulation}
+
+The planner checks two distinct geometric requirements. First, the
+footprint of a candidate object pose must fit on the tabletop and remain
+separated from nearby objects. Second, the robot must be able to reach
+the required gripper pose and execute the motion without a prohibited
+collision. The manipulation code maintains box proxies in the MoveIt
+planning scene and updates them from measured Gazebo poses.
+
+For two oriented rectangles $A$ and $B$, let $\mathcal N$ be the set
+of their four in-plane edge normals. With projection intervals
+$[l_A(n),h_A(n)]$ and $[l_B(n),h_B(n)]$, a signed separation measure is
+\begin{equation}
+  s(A,B)=\max_{n\in\mathcal N}
+   \max\{l_A(n)-h_B(n),\,l_B(n)-h_A(n)\}.
+  \label{eq:sat}
+\end{equation}
+Positive values indicate a separating axis, using the planar
+separating-axis test \citep{gottschalk1996obb}. The planner tests
+candidate footprints along the intended movement and applies clearance
+margins. A typical planning margin is 10~mm, with a final geometric
+verification margin of 5~mm. The table boundary is also checked with
+an inward margin during candidate selection. For a grasped utensil,
+additional geometry accounts for the required gripper clearance.
+
+When a requested utensil pose is inaccessible, the planner tests
+nearby position offsets and evaluates inverse kinematics and collision
+constraints. The accepted target is the selected feasible pose. Before
+motion, the manipulator computes a Cartesian path and rejects
+incomplete paths, using a minimum completion fraction of 0.999 for
+the supported sliding actions. During contact motions the planner
+monitors the measured pose of the moving object and its neighbours.
+A loss of support, excessive slip, unintended neighbour movement
+or insufficient clearance interrupts the motion. The resulting scene
+is measured again before a new candidate or recovery is attempted.
+
+\subsubsection{Fork manipulation}
+
+Initial experiments used a grasp near the geometric centre followed by
+lifting. The thin geometry and contact with the table made retention
+during a lift unreliable. The implemented strategy closes the jaws around
+the fork and moves it in a sequence of supported sliding motions. The
+relative gripper-to-object position and orientation are monitored using
+the simulator states. Small segments limit the nominal translation and
+rotation to approximately 12~mm and 0.14~rad, respectively. The
+end-effector is held at a controlled orientation and height to preserve
+contact with the table. Slip, object tilt, insufficient fingertip
+clearance and excessive joint changes trigger interruption and recovery.
+The fingers are raised vertically under monitoring before opening to
+reduce the probability of trapping a fingertip against the tabletop.
+
+\subsubsection{Plate manipulation}
+
+The plate is moved by pushing at its rim with the closed gripper.
+Incremental pushing is motivated by the sensitivity of planar contact
+to friction and the location of the applied force
+\citep{mason1986pushing}. The implemented controller uses measured
+object displacement after each push. It places the pusher behind the
+plate opposite the desired direction of movement.
+
+Given the current planar position $\mathbf p_0$ and requested goal
+$\mathbf p_r$, the candidate centres on the direct path are
+\begin{equation}
+  \mathbf p(\lambda)=\mathbf p_0+
+      \lambda(\mathbf p_r-\mathbf p_0), \qquad 0\leq\lambda\leq 1.
+  \label{eq:plate}
+\end{equation}
+The planner checks the plate footprint along this path at approximately
+1~mm intervals and refines the first infeasible boundary by bisection.
+It reserves clearance for neighbouring utensils and for the subsequent
+knife grasp. The furthest continuously reachable point before this
+boundary is the accepted plate target. The executed pushes are
+limited to short increments up to 40~mm, with pose measurements and
+clearance checks after each action. If an obstacle blocks the remaining
+path, the plate stays at the accepted position.
+
+\subsubsection{Knife manipulation}
+
+The knife's requested trajectory intersects the plate region in the
+reference scene. The sequence first uses lateral and off-centre
+pushes to align the knife with an available passage beside the plate.
+It then translates the knife along its longitudinal axis through the
+passage and uses further pushes to return it towards a reachable
+grasping region. The maximum nominal axial push increment is 120~mm.
+Each push checks the swept footprint and neighbouring object clearance.
+If an existing separation is below the preferred clearance but above
+a minimum threshold, the motion is permitted only while preserving
+that separation. The final placement uses the same monitored supported
+sliding primitive as the fork, with alternative grasp points and
+orientations considered when a descent or slide is interrupted.
+This route is tailored to the geometry of the reference tabletop.
+
+\subsubsection{Sequence orchestration and recovery}
+
+The single-command launcher receives the pose array and executes the
+fork, plate and knife stages in that order. Each stage can update the
+remaining motion from the measured scene. Corrected goals are retained
+for verification at the end of the sequence. Failed motions may cause
+a controlled release, a new grasp or a new candidate search.
+Collision objects are refreshed before execution so that planning
+reflects the measured scene after a partial movement. The sequence
+finishes with a second verification after a two-second settling period.
+
+\subsection{Experimental protocol and evaluation metrics}
+\label{sec:protocol}
+
+The complete reference trial starts from a restarted Gazebo scene and
+uses recorded perception targets. Current object states are supplied
+by Gazebo during manipulation. The trial assesses whether all three
+objects can be relocated within the accepted pose tolerances without
+moving the base or causing final footprint overlap.
+
+For object $i$, let $\mathbf p_i^0$, $\mathbf p_i^r$,
+$\mathbf p_i^a$ and $\mathbf p_i^f$ represent its initial, requested,
+accepted and final positions. The net displacement and accepted
+position error are
+\begin{equation}
+  d_i=\|\mathbf p_i^f-\mathbf p_i^0\|,\qquad
+  e_i^a=\|\mathbf p_i^f-\mathbf p_i^a\|.
+  \label{eq:error}
+\end{equation}
+The requested-to-accepted correction
+$c_i=\|\mathbf p_i^a-\mathbf p_i^r\|$ and requested-goal error
+$e_i^r=\|\mathbf p_i^f-\mathbf p_i^r\|$ describe fidelity to the
+original visual goal. For the plate, positions are evaluated in the
+table plane. For utensils, the accepted error is three-dimensional,
+and orientation error is computed from unit quaternions as
+\begin{equation}
+  e_{q,i}=2\arccos\left(\left|\langle
+        q_i^a,q_i^f\rangle\right|\right).
+  \label{eq:quaterr}
+\end{equation}
+
+The implemented final tolerances are 20~mm and 0.15~rad for the fork
+and knife, and 10~mm in the table plane for the plate. Final checks
+also include pairwise footprint clearance of at least 5~mm, resting
+height within 3~mm, no attached object in the planning scene, and base
+drift below 5~mm and $0.5^\circ$. The correct interpretation of the
+acceptance criteria depends on the distinction between the requested
+and corrected targets. Separate repeat trials with fixed software
+and initial conditions are needed to measure reliability.

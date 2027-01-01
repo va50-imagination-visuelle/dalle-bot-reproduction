@@ -1,0 +1,110 @@
+\section{Implementation and Reproduction Details}
+\label{app:implementation}
+
+\subsection{ROS interface and recorded poses}
+
+The \texttt{ObjectMove3DArray} message contains an array of
+\texttt{ObjectMove3D} messages. Each member contains the object
+label, \texttt{initial\_pose} and \texttt{target\_pose}, of type
+\texttt{PoseStamped} from the \texttt{geometry\_msgs} package. Table~\ref{tab:recorded-poses}
+reports the recorded perception message supplied during integration
+development. The reference manipulation publisher uses these
+target positions and the measured initial object states.
+
+\begin{table}[htbp]
+\centering
+\caption{Recorded perception positions in metres, in the
+\texttt{base\_footprint} frame. Values rounded to four decimal places.
+These are the original input observations and requested targets.}
+\label{tab:recorded-poses}
+\begin{tabular}{llrrr}
+\toprule
+Object & Pose & $x$ & $y$ & $z$ \\
+\midrule
+Fork & Initial & 0.5057 & 0.1277 & 0.3486 \\
+ & Target & 0.6235 & 0.1342 & 0.3390 \\
+Knife & Initial & 0.6831 & 0.0382 & 0.3434 \\
+ & Target & 0.6323 & -0.2156 & 0.3469 \\
+Plate & Initial & 0.5647 & -0.2265 & 0.3469 \\
+ & Target & 0.6320 & -0.0425 & 0.3390 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+The recorded target quaternions are given in Table~\ref{tab:target-quat}.
+They use ROS quaternion order and the perception-frame axis convention
+transformed into the base frame. The simulation model orientation is
+derived from the projected long axis as described in
+Section~\ref{sec:conversion}.
+
+\begin{table}[htbp]
+\centering
+\caption{Recorded target quaternions, rounded to six decimal places.}
+\label{tab:target-quat}
+\begin{tabular}{lrrrr}
+\toprule
+Object & $q_x$ & $q_y$ & $q_z$ & $q_w$ \\
+\midrule
+Fork & -0.000100 & 0.999957 & -0.004569 & -0.008073 \\
+Knife & -0.015154 & 0.999842 & -0.004447 & -0.008141 \\
+Plate & -0.705606 & 0.708544 & 0.002458 & -0.008945 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Execution}
+
+After launching the configured Gazebo world and sourcing the ROS
+workspace, the recorded-pose manipulation sequence is run using
+the following command.
+\begin{verbatim}
+rosrun va50_robot_control run_three_moves_gazebo.py \
+  --recorded-poses --execute
+\end{verbatim}
+
+The perception-connected simulation configuration can instead receive
+the published object moves through the perception topic.
+\begin{verbatim}
+rosrun va50_robot_control run_three_moves_gazebo.py \
+  --execute --topic /perception_va50/poses_3d
+\end{verbatim}
+
+The implementation of the three manipulation stages and recovery
+is contained in \texttt{pick\_place\_perception.py},
+\texttt{push\_plate\_gazebo.py},
+\texttt{push\_knife\_gazebo.py} and
+\texttt{rearrange\_knife\_gazebo.py}. The shared geometry and
+motion functions are implemented in \texttt{motion\_utils.py}.
+The simulation publisher is
+\path{publish_simulated_scene_poses.py}.
+
+\clearpage
+\section{Supplementary Experimental Results}
+\label{app:experiments}
+
+The principal development difficulties and corresponding changes
+are summarized in Table~\ref{tab:failures}. These observations
+were made during successive engineering iterations.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{singlespace}
+\caption{Observed manipulation difficulties and implemented responses.}
+\label{tab:failures}
+\begin{tabular}{p{0.38\linewidth}p{0.54\linewidth}}
+\toprule
+Difficulty & Implemented response \\
+\midrule
+Unstable utensil retention during lifting & Supported sliding with monitoring of relative pose and support. \\
+Incomplete grasp or slide trajectory & Reject incomplete paths and try alternative grasp or endpoint candidates. \\
+Finger contact with table during release & Raise the fingers before opening the jaws. \\
+Plate path blocked by knife & Limit the plate displacement to a point before collision and reserve grasp space. \\
+Knife blocked by plate & Align the knife in a side passage, push along its axis, and finish by supported sliding. \\
+Motion increases risk of contact with neighbours & Check swept footprints and interrupt on measured neighbour displacement. \\
+Recovery uses outdated collision information & Refresh the planning scene before retrying execution. \\
+\bottomrule
+\end{tabular}
+\end{singlespace}
+\end{table}

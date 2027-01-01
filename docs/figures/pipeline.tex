@@ -1,0 +1,26 @@
+\begin{tikzpicture}[
+  box/.style={draw=black!65, rounded corners=2pt, align=center, font=\small,
+    minimum height=10mm, text width=38mm, fill=blue!5},
+  sim/.style={box, fill=orange!12, draw=orange!70!black},
+  arr/.style={->,thick}, every node/.style={font=\small}]
+\node[box] (rgb) at (0,0) {RGB-D observation};
+\node[box] (gen) at (5,0) {Manual target\\image generation};
+\node[box] (seg) at (2.5,-1.55) {YOLOE masks and planar poses};
+\node[box] (pose) at (2.5,-3.1) {Depth and TF\\3D object moves};
+\node[sim] (rec) at (-2.5,-3.1) {Recorded target\\poses};
+\node[sim] (gaz) at (7.5,-4.65) {Gazebo measured\\object states};
+\node[box] (plan) at (2.5,-4.65) {Feasible targets\\and MoveIt};
+\node[box] (act) at (2.5,-6.2) {Fork slide, plate push, knife detour};
+\node[box] (check) at (2.5,-7.75) {Final verification};
+\draw[arr] (rgb) -- (gen);
+\draw[arr] (rgb) -- (seg);
+\draw[arr] (gen) -- (seg);
+\draw[arr] (seg) -- (pose);
+\draw[arr] (pose) -- (plan);
+\draw[arr,dashed,orange!70!black] (rec) |- (plan);
+\draw[arr,orange!70!black] (gaz) -- (plan);
+\draw[arr] (plan) -- (act);
+\draw[arr] (act) -- (check);
+\draw[arr,dashed,orange!70!black] (act.east) -| (gaz.south);
+\draw[arr,orange!70!black] (gaz.east) -- ++(.35,0) |- (check.east);
+\end{tikzpicture}

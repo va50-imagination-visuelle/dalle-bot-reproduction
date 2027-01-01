@@ -1,0 +1,52 @@
+\documentclass[11pt,a4paper]{article}
+
+% Manuscript layout, based on the supplied scientific article template.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.25in]{geometry}
+\usepackage{authblk}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{lineno}
+
+\onehalfspacing
+
+% Draft notes will be replaced by manuscript text as each section is written.
+\newcommand{\draftnote}[1]{\par\noindent\textit{#1}\par}
+
+\title{From Generated Images to Robot Motion: Tabletop Rearrangement with TIAGo}
+% Add the authors, affiliations and corresponding author after confirmation.
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+% Enable line numbering when preparing a reviewed manuscript.
+% \linenumbers
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/materials_methods}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+\input{sections/end_matter}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

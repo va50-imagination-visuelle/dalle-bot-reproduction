@@ -1,0 +1,73 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Tabletop object rearrangement is a fundamental task in the development of robots
+capable of assisting with everyday activities, including setting a dining table
+and organizing a workspace. Such tasks require a robot to determine a suitable
+final arrangement and to perform the manipulations needed to achieve it. A
+desirable arrangement depends on the identities, geometry and spatial
+relationships of the objects present in the scene. The ability to infer such an
+arrangement from visual information could reduce the need to specify individual
+goal poses explicitly for each task.
+
+\citet{kapelyukh2022dallebot} investigated this possibility in DALL-E-Bot by
+using a pretrained image generation model to imagine a human-preferred
+arrangement of the objects observed by a robot. Their approach extracts
+object-level information from an initial image, generates candidate goal
+images, associates the objects across images, estimates their target poses
+and executes the corresponding movements. The generated image therefore
+serves as a visual representation of the desired state. Translating this
+representation into robot actions introduces several challenges. Differences
+in viewpoint, scale or object appearance can affect pose estimation, while
+kinematic limitations, collisions and object stability constrain the
+arrangements that a robot can physically achieve.
+
+In this work, we investigate the reproduction and adaptation of this approach
+using the TIAGo mobile manipulator in Gazebo. We consider a dining scene
+containing a fork, a knife and a plate, as illustrated in
+Figure~\ref{fig:intro-arrangement}. An RGB-D camera provides the initial
+observation, while a generated target image specifies the intended arrangement.
+The perception module associates objects between the two images, estimates
+their planar poses and converts them into coordinates in the robot base frame.
+The manipulation module uses the Robot Operating System (ROS) and MoveIt to
+plan and execute the movements, subject to the geometry of the table, the
+objects and the robot's parallel gripper.
+
+\begin{figure}[tbp]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{../noetic-tiago/workspace/src/perception_va50/images/real.png}
+        \caption{Initial observation}
+        \label{fig:intro-initial}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{../noetic-tiago/workspace/src/perception_va50/images/target.png}
+        \caption{Generated target arrangement}
+        \label{fig:intro-target}
+    \end{subfigure}
+    \caption{Example dining scene and corresponding visual goal used in the
+    VA50 project. The positions and orientations of the fork, plate and knife
+    in the target image represent the desired arrangement.}
+    \label{fig:intro-arrangement}
+\end{figure}
+
+Our research question is how a visually specified tabletop arrangement can be
+converted into geometrically consistent object poses and feasible manipulation
+actions for TIAGo. Our contributions include the implementation of an
+image-to-pose interface connecting perception and robot planning, the
+adaptation of manipulation strategies to a parallel gripper through supported
+sliding and pushing, and an automated execution sequence that monitors object
+positions, adjusts targets when necessary and recovers from interrupted
+movements.
+
+The experimental work focuses on the feasibility of the robotic manipulation
+sequence in simulation. The documented complete manipulation trial uses
+recorded target poses and object states obtained from Gazebo to evaluate
+execution and recovery. The resulting object positions are assessed against
+the accepted targets, accounting for the adjustments required by collision
+and reachability constraints. This provides a basis for evaluating the
+reproduction and for investigating the subsequent integration of visual
+feedback on the physical robot.

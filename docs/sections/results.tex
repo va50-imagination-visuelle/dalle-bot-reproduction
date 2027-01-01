@@ -1,0 +1,158 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Image generation and perception}
+\label{sec:results-perception}
+
+The observed and generated images in Figure~\ref{fig:intro-arrangement}
+show the same three object classes and approximately the same viewpoint.
+The target places the plate between the utensils, consistent with the
+intended table-setting task. A recorded perception message contains
+initial and target poses for all three classes in the
+\texttt{base\_footprint} frame (Appendix~\ref{app:implementation}).
+It provides a concrete input to the manipulation pipeline. Quantitative
+perception accuracy, including centre and axis estimation errors
+relative to corresponding Gazebo object poses, has yet to be established
+for the current integrated software.
+
+\draftnote{Question for the team. Can we recover the exact images and
+registered depth frame corresponding to the recorded pose message?
+Please supply the matching ground-truth Gazebo poses and detection
+overlays, so that the initial-position and orientation errors can be
+reported independently of the manipulation errors.}
+
+\subsection{Manipulation of individual objects}
+\label{sec:results-objects}
+
+The reference trial was executed on 20 December 2026 after restarting
+the simulator. The following observations are derived from the ROS
+execution logs and the project development record.
+
+\paragraph{Fork.}
+The planner selected a target offset of 20~mm in the lateral direction
+and 6~mm vertically to obtain a feasible endpoint. The grasp descent
+was 32.6~mm with a Cartesian path completion fraction of 1.000.
+The measured fork displacement during gripper closure was 1.2~mm,
+with a rotation of $0.1^\circ$. The starting errors for the supported
+slide were 130.0~mm and $34.9^\circ$. As shown in
+Figure~\ref{fig:fork-progress}, both errors decreased over the
+subsequent monitored steps, reaching 11.9~mm and $1.2^\circ$ before
+release. The measured position error after release was 14.9~mm and
+the quaternion-based orientation error was 0.0161~rad. The increase
+in position error during the release stage illustrates the importance
+of checking the object after disengagement.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fork_progress.pdf}
+\caption{Measured position and angular errors at the start of each
+supported sliding step during the successful fork manipulation.
+The errors refer to the accepted sliding target. The data are extracted
+from the timestamped ROS log of the reference trial.}
+\label{fig:fork-progress}
+\end{figure}
+
+\paragraph{Plate.}
+The requested plate position was constrained by the knife and its
+required manipulation clearance. The planner recomputed the accessible
+plate target after each push. Three planned advances of 40.0, 40.0 and
+17.6~mm produced measured displacements of 39.1, 38.0 and 16.5~mm,
+respectively. These measurements represent successive displacement
+magnitudes. The net displacement was 93.5~mm. The final accepted plate
+centre was approximately $(0.5685,-0.1262)$~m, with a planar error of
+1.7~mm. Its distance from the requested centre was 105.1~mm, showing
+the substantial adjustment imposed by the occupied space and the
+future knife manipulation. Recorded base drift during the pushes
+was 0.00~mm and $0.000^\circ$ to the precision of the log.
+
+\paragraph{Knife.}
+The automatic detour employed off-centre pushes and successive
+longitudinal pushes to move the knife through the passage beside
+the plate. During this stage, some candidate motions were stopped
+by clearance checks or incomplete Cartesian descents. The measured
+scene was used to plan subsequent pushes and to initiate the final
+supported slide. A release followed by a new grasp was needed after
+the first final slide was interrupted. The eventual feasible target
+was shifted by 40~mm laterally and 4~mm vertically. The knife stage
+completed with a position error of 13.7~mm and an orientation error
+of 0.0021~rad relative to the accepted goal.
+
+\subsection{Complete rearrangement sequence}
+\label{sec:results-sequence}
+
+The single-command sequence completed all three stages and returned
+successful final verification. Table~\ref{tab:sequence-results}
+summarizes the recorded outcomes. The interval from the beginning of
+fork processing at 20:47:22 to the successful knife placement at
+21:04:53 was approximately 17~min 31~s in wall-clock time, including
+planning, execution and recoveries within those stages. The knife
+detour and placement accounted for most of this interval. The
+initialization and final aggregate verification are outside this
+timing interval.
+
+\begin{table}[tbp]
+\centering
+\small
+\caption{Reference trial. Net displacement and accepted errors are
+taken from the final sequence verification. The angular errors were
+measured at the completion of their respective manipulation stages.
+The goal correction is its magnitude in the table plane.}
+\label{tab:sequence-results}
+\begin{tabular}{lrrrr}
+\toprule
+Object & Net move & Goal correction & Accepted error & Angular error \\
+ & (mm) & (mm) & (mm) & (rad) \\
+\midrule
+Fork & 114.8 & 20.0 & 14.8 & 0.0161 \\
+Plate & 93.5 & 105.1 & 1.7 & --- \\
+Knife & 292.0 & 40.0 & 13.7 & 0.0021 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The accepted errors satisfied the configured tolerances. The final
+verification also reported stationary base, supported objects,
+sufficient footprint separation and absence of an attached object
+in MoveIt. The exact final object positions relative to the original
+requested targets were not retained in the available aggregate
+record. The goal corrections therefore provide an indication of the
+difference between direct visual-goal reproduction and feasible
+placement. For the plate, the accepted error and correction imply
+a requested-centre error between approximately 103.4 and 106.8~mm,
+by the triangle inequality.
+
+\draftnote{Question for the team. Can we export the initial, requested,
+accepted and final poses from the same complete run, together with
+scene images after each stage? These data would allow an exact
+requested-goal error calculation and a visual comparison of initial,
+generated and achieved arrangements.}
+
+\subsection{Robustness and reproducibility}
+\label{sec:results-robustness}
+
+Earlier development trials exposed several execution failure modes.
+In one complete-sequence attempt, the fork and plate stages succeeded
+but the knife detour was stopped repeatedly by a clearance constraint
+near the fork. The clearance rule was revised to account for existing
+separation and permit movements that maintain or increase a safe
+existing gap. Other attempts revealed incomplete grasp descents,
+unreachable endpoints during recovery, unstable supported slides,
+and difficulty opening the gripper when its fingers were too close
+to the table. These observations informed the selection of vertical
+grasp orientations, rechecking inverse kinematics using updated
+collision geometry, smaller movement increments and the raised
+release procedure.
+
+The reference run completed from the restored scene without manual
+changes to the scripts during execution. Automatic recovery was
+required during the knife stage. Earlier runs used evolving
+implementations and therefore cannot be combined into a statistical
+success-rate estimate for the final software version. The current
+evidence establishes the existence of a successful complete
+manipulation sequence for this configuration.
+
+\draftnote{Question for the team. Have additional trials been executed
+with the final code version? For a repeatability study, record the
+success rate, requested and accepted errors, execution duration,
+number of recovery attempts, and unintended neighbour motion for
+each run under fixed and varied initial arrangements.}

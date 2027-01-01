@@ -1,0 +1,20 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+This work adapted the visual-goal formulation of DALL-E-Bot to
+tabletop rearrangement with TIAGo. The project implements an
+image-to-pose interface using instance segmentation, planar axis
+estimation and RGB-D back-projection, and a collision-aware
+manipulation sequence that combines supported sliding and rim
+pushing. In a reference Gazebo trial using recorded goals, all
+three objects were relocated with accepted-target position errors
+of 14.8~mm for the fork, 1.7~mm for the plate and 13.7~mm for the
+knife. The plate's accepted target differed from its requested
+target by 105.1~mm, demonstrating the importance of accounting
+for physical constraints when interpreting a generated arrangement.
+Automatic recovery enabled the sequence to complete despite
+interrupted contact motions. The next stages are to evaluate the
+integrated image-to-motion pipeline, measure accuracy relative to
+the original visual goals, improve the coordination of object
+motions and replace simulator state feedback with measured
+perception on the physical robot.

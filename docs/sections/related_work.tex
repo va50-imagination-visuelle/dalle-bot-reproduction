@@ -1,0 +1,71 @@
+\section{Related Work}
+\label{sec:related-work}
+
+\subsection{Visual goal generation and DALL-E-Bot}
+
+DALL-E-Bot \citep{kapelyukh2022dallebot} treats object rearrangement as a
+visual goal inference problem. Given an observation of objects on a table, the
+system uses instance segmentation, image captioning and a generative image
+model to infer an arrangement consistent with human preferences. The original
+implementation draws on Mask R-CNN \citep{he2017mask}, OFA for image captioning \citep{wang2022ofa}, CLIP
+\citep{radford2021clip} and DALL-E 2 \citep{ramesh2022dalle2}. Image
+inpainting preserves the surrounding scene while allowing modifications to
+the arrangement within the editing region. Candidate images are filtered by
+object count, and object correspondences are established through comparisons
+of visual and semantic features using Hungarian assignment \citep{kuhn1955hungarian}. Transformations between associated masks
+are then estimated using an adaptation of iterative closest point (ICP).
+ICP was originally formulated as an iterative registration method for
+three-dimensional shapes \citep{besl1992icp}. Depth measurements permit
+conversion of the estimated image-space changes into metric robot actions.
+
+The original study evaluated arrangements using human judgments and geometric
+task completion measures, and executed rearrangements with a Franka Panda
+equipped with a suction end effector. Its formulation motivates the use of
+an imagined image as a goal representation for TIAGo. The available robot
+and gripper geometry in the present study require different manipulation
+primitives, and the current prototype uses a manually generated goal image
+with simplified class-based correspondence and planar pose estimation.
+
+\subsection{Subsequent approaches to object rearrangement}
+
+Several subsequent studies address the limitations of image-based goals.
+Dream2Real \citep{kapelyukh2024dream} reconstructs a scene in three dimensions,
+generates candidate object arrangements virtually and evaluates rendered
+views with a vision-language model. This approach supports the scoring of
+arrangements under language-dependent objectives and provides an explicit
+geometric representation of candidate configurations.
+
+SG-Bot \citep{zhai2024sg} uses scene graphs to represent desired relationships
+between objects and a coarse-to-fine imagination process to derive
+object-level geometric targets. Such relational representations can express
+constraints such as the position of a utensil relative to a plate, which
+are especially relevant when generated images exhibit scale or perspective
+inconsistencies. Perspective-aware cross-attention (PACA)
+\citep{jin2025paca} integrates image generation and spatial correspondence
+through attention representations, addressing viewpoint consistency in
+zero-shot scene rearrangement.
+
+These studies motivate the preservation of camera perspective, object
+identity and geometric consistency when deriving robot targets from visual
+goals. The present prototype investigates the additional constraints that
+arise during the manipulation of thin objects on a table.
+
+\subsection{Perception and manipulation}
+
+Open-vocabulary instance segmentation provides a means of identifying
+objects from class names and obtaining their spatial extent. YOLOE
+\citep{wang2025yoloe} supports prompt-conditioned object detection and
+segmentation. The spatial information in a mask can be used to estimate
+a planar object axis, with registered depth subsequently supplying
+metric information. The pinhole camera model and calibrated camera
+parameters underpin this conversion \citep{zhang2000calibration}.
+
+Manipulation through surface contact is a well-established area of robotics.
+Mason \citep{mason1986pushing} formalized relationships between a manipulator's
+contact motion and planar object motion under friction. Pushing and
+supported sliding are relevant for objects that are difficult to lift with
+a parallel gripper. The present system uses incremental geometric planning
+and measured object states to monitor these actions. Collision checks use
+planar oriented bounding rectangles and the separating-axis principle
+\citep{gottschalk1996obb}, while robot-level path planning is handled by
+MoveIt \citep{coleman2014moveit}.

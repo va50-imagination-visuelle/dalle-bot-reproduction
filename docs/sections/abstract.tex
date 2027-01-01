@@ -1,0 +1,28 @@
+\begin{abstract}
+Visual goal generation offers a way to specify robot rearrangement
+tasks from images of everyday scenes. Translating an imagined
+arrangement into executable robot motion requires consistent object
+pose estimates and manipulation strategies that account for the
+geometry of the robot and its environment. This work investigates
+an adaptation of DALL-E-Bot to a TIAGo mobile manipulator for
+rearranging a fork, plate and knife on a table. The perception
+implementation uses open-vocabulary instance segmentation, planar
+orientation estimation and RGB-D back-projection to express object
+moves in the robot base frame. A manually generated image represents
+the desired arrangement. The manipulation implementation combines
+collision-aware goal adjustment, monitored supported sliding of
+utensils, incremental plate pushing and a knife detour around the
+plate. In a complete Gazebo trial using recorded perception targets
+and measured simulator object states, the three objects were moved
+by 114.8, 93.5 and 292.0~mm, achieving position errors of 14.8,
+1.7 and 13.7~mm relative to their accepted targets. The plate target
+was adjusted by 105.1~mm to accommodate the occupied space.
+The sequence completed with automatic recovery and fixed-base
+verification. These results demonstrate the feasibility of the
+manipulation strategy for the reference simulated configuration.
+Further evaluation of the integrated perception pipeline, original
+goal accuracy, repeated trials and physical state feedback is
+required to establish end-to-end performance and transferability.
+\end{abstract}
+
+\noindent\textbf{Keywords:} object rearrangement, visual imagination, robot manipulation, RGB-D perception, TIAGo

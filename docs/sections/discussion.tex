@@ -1,0 +1,77 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Interpretation and comparison with previous work}
+
+The study separates the process of specifying an arrangement visually
+from the physical problem of reaching that arrangement. The
+image-to-pose interface follows the principle of DALL-E-Bot
+\citep{kapelyukh2022dallebot}, using a target image to encode relative
+object positions and orientations. The use of a parallel gripper on
+TIAGo led to an emphasis on supported manipulation of thin objects.
+The observed fork sliding trace demonstrates how repeated state
+measurements and incremental commands can reduce error during
+contact motion. The complete sequence additionally demonstrates
+that pushing and grasping can be combined to move three objects
+while respecting the fixed-base constraint in a simulated scene.
+
+The reference trial assesses a particular set of recorded goals and
+simulator-provided measurements. Direct comparison with the original
+DALL-E-Bot evaluation would require a comparable scene distribution,
+goal-generation protocol and task completion criterion. More recent
+studies based on explicit scene structure, 3D rendering or
+perspective-aware image features \citep{kapelyukh2024dream,zhai2024sg,jin2025paca}
+offer possible means of improving goal consistency upstream of the
+manipulation planner.
+
+\subsection{Goal accuracy and physical feasibility}
+
+The accepted pose error is only one part of arrangement accuracy.
+The final plate position satisfied a 10~mm tolerance around its
+collision-limited target, while the centre of that target differed
+from the visual goal by 105.1~mm. The utensil goals also required
+local corrections. These discrepancies arise because the generated
+image specifies positions without explicitly encoding the robot's
+reachability, gripper volume or feasible transition paths between
+arrangements. A robust evaluation must therefore report the
+requested-goal error together with the corrected-goal error and
+whether the remaining task relationships were achieved.
+
+The conservative plate footprint and reserved knife grasp region
+simplify the feasibility calculation and may exclude some
+physically possible plate positions. The fixed execution order also
+affects the attainable goals. In the reference scene, pushing the
+plate before moving the knife limits its progress. A future planner
+could consider dependencies between object motions, re-evaluate
+the plate target once the blocking utensil has moved, and choose
+an order according to the overall arrangement error and motion
+cost. This would require checking the complete motion sequence,
+including contact and gripper clearance at each intermediate state.
+
+\subsection{Limitations and transfer to the physical robot}
+
+The current vision implementation assumes consistent camera geometry
+between the observed and generated images, a mostly planar scene,
+valid depth at corresponding image locations, and unique object
+classes. A change in scale, occlusion, or ambiguity between the
+ends of elongated utensils can affect the recovered pose.
+Calibration and independent pose error measurements are needed to
+quantify these effects. Estimating the tabletop plane from depth
+would provide a geometrically consistent way to project a pixel
+in a generated target image onto the real support surface.
+
+The largest transfer limitation is the reliance on Gazebo object
+states during every contact manipulation. These measurements enable
+the planner to identify slip, check neighbouring objects and replan
+from partial movements. On the physical robot, an updated perception
+system must provide object pose measurements with suitable latency
+and uncertainty. This may require reacquiring RGB-D observations
+with the arm clear of the scene, tracking visible objects during
+motion where feasible, and using gripper position, effort or
+available contact sensing to detect failed grasps. The collision
+margins and motion increments would then need validation against
+the accuracy of these measurements and the physical contact dynamics.
+The reference trial provides a simulation result under known geometry
+and state feedback. Physical experiments and repeated simulation
+trials under different object arrangements are required to establish
+robustness and transferability.
