@@ -12,7 +12,7 @@ from ultralytics import YOLOE
 import cv2
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fork_direction import handle_to_tines_angle
+from fork_direction import handle_to_tip_angle
 
 
 class PerceptionNode:
@@ -30,7 +30,11 @@ class PerceptionNode:
         rospy.init_node("perception_node")
 
         self.bridge = CvBridge()
-        self.direct_fork_angle = rospy.get_param('~direct_fork_angle', True)
+        # Ustensiles dont l'angle est dirigé du manche rouge vers l'autre extrémité
+        self.directed_labels = {
+            label for label in ("fork", "knife")
+            if rospy.get_param('~direct_{}_angle'.format(label), True)
+        }
 
         # Charger YOLOE une seule fois
         self.model = YOLOE(model_path)
@@ -72,10 +76,10 @@ class PerceptionNode:
                 class_id = int(box.cls[0])
                 label = result.names[class_id]
 
-                if label == "fork" and self.direct_fork_angle:
-                    angle_deg = handle_to_tines_angle(image, mask)
+                if label in self.directed_labels:
+                    angle_deg = handle_to_tip_angle(image, mask)
                     if angle_deg is None:
-                        rospy.logwarn('Fork omitted: red handle direction is uncertain')
+                        rospy.logwarn('%s omitted: red handle direction is uncertain', label)
                         continue
                 elif label == "plate":
                     angle_deg = 0

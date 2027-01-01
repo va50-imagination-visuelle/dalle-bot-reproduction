@@ -1,13 +1,14 @@
-"""Directed fork axis for the red-handled VA50 fork, in image coordinates."""
+"""Directed axis of the red-handled VA50 fork and knife, in image coordinates."""
 import cv2
 import numpy as np
 
 
-def handle_to_tines_angle(image, contour):
+def handle_to_tip_angle(image, contour):
     """Return degrees in [-180, 180], or None if the red handle is uncertain.
 
     Angle zero is image right, positive points down. The axis points from the
-    red handle toward the opposite end; this is specific to this fork's colour.
+    red handle toward the opposite end (fork tines or knife tip); this is
+    specific to the colour of these utensils.
     """
     if image is None or image.ndim != 3:
         return None
